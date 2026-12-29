@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Protocolos de Transporte - Sleep House</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background-color: #f4f6f9; margin: 0; padding: 20px; }
+
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .header-banner { text-align: center; padding: 15px; border-bottom: 2px solid #ddd; }
+    .brand-logo { max-height: 55px; width: auto; display: block; margin: 0 auto; }
+
+    .type-selector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 15px;
+      background-color: #e9ecef;
+      border-bottom: 3px solid #f29100;
+    }
+    .type-selector label {
+      font-weight: bold;
+      font-size: 10.5pt;
+      color: #333;
+      text-transform: uppercase;
+    }
+    .mode-dropdown {
+      padding: 9px 14px;
+      font-size: 11pt;
+      font-weight: bold;
+      color: #000;
+      background-color: #ffffff;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      cursor: pointer;
+      outline: none;
+      min-width: 320px;
+    }
+    .mode-dropdown:focus {
+      border-color: #f29100;
+    }
+
+
+
+    .table-title { background-color: #d3d3d3; text-align: center; font-size: 11pt; font-weight: bold; color: #333; padding: 8px; text-transform: uppercase; }
+
+    .table-wrapper { padding: 15px; overflow-x: auto; }
+    table.editor-table { width: 100%; border-collapse: collapse; }
+    table.editor-table th { background-color: #b0b0b0; color: #000; font-weight: bold; border: 1px solid #888; padding: 8px; font-size: 10pt; text-transform: uppercase; }
+    table.editor-table td { border: 1px solid #ccc; padding: 4px; }
+    table.editor-table input { width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 3px; font-size: 10pt; outline: none; }
+    table.editor-table input:focus { background-color: #e8f0fe; border-color: #f29100; }
+
+    .btn-delete { background-color: #e74c3c; color: white; border: none; padding: 6px 10px; border-radius: 3px; cursor: pointer; font-weight: bold; }
+    .actions-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background-color: #f9f9f9; border-top: 1px solid #ddd; gap: 10px; flex-wrap: wrap; }
+    .btn-add { background-color: #27ae60; color: white; border: none; padding: 10px 16px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+    .btn-print { background-color: #f29100; color: white; border: none; padding: 12px 20px; font-size: 11pt; font-weight: bold; border-radius: 4px; cursor: pointer; }
+    .btn-print-list { background-color: #2980b9; color: white; border: none; padding: 12px 20px; font-size: 11pt; font-weight: bold; border-radius: 4px; cursor: pointer; }
+    .btn-email { background-color: #dd4b39; color: white; border: none; padding: 12px 20px; font-size: 11pt; font-weight: bold; border-radius: 4px; cursor: pointer; }
+
+    .app-footer {
+      text-align: center;
+      padding: 10px;
+      font-size: 9pt;
+      color: #666;
+      background-color: #f1f1f1;
+      border-top: 1px solid #ddd;
+    }
+
+    #print-area { display: none; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: #ffffff !important; padding: 0 !important; }
+      .app-container { display: none !important; }
+      #print-area { display: block !important; }
+
+      /* Estilos para Etiquetas/Protocolos Indivíduais */
+      .protocolo-loja-page {
+        width: 100%; height: 185mm;
+        border: 2px solid #000; box-sizing: border-box;
+        page-break-after: always;
+        display: flex; flex-direction: column; justify-content: space-between;
+      }
+      .p-header-table { width: 100%; border-collapse: collapse; border-bottom: 2px solid #000; }
+      .p-destaque-box { width: 25%; background-color: #e6e6e6 !important; border-right: 2px solid #000; text-align: center; padding: 15px 10px; -webkit-print-color-adjust: exact; }
+      .p-destaque-label { font-size: 18pt; font-weight: bold; }
+      .p-destaque-val { font-size: 22pt; font-weight: 900; }
+      .p-header-main { width: 75%; text-align: center; padding: 10px; }
+      .p-logo-img { max-height: 45px; width: auto; margin-bottom: 5px; }
+      .p-title { font-size: 18pt; font-weight: 900; margin: 2px 0 0 0; }
+      .p-ref { font-size: 12pt; font-weight: bold; margin-top: 4px; }
+
+      .p-section-header { background-color: #d9d9d9 !important; border-top: 1px solid #000; border-bottom: 1px solid #000; text-align: center; font-weight: bold; font-size: 11pt; padding: 4px 0; -webkit-print-color-adjust: exact; }
+      .p-section-content { text-align: center; font-size: 18pt; font-weight: bold; padding: 15px 10px; word-break: break-word; }
+
+      .protocolo-franquia-page {
+        width: 100%; height: 185mm;
+        border: 2px solid #000; box-sizing: border-box;
+        page-break-after: always;
+        display: flex; flex-direction: column; justify-content: space-between;
+        background-color: #f2f2f2 !important;
+        padding: 0;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .fr-logo-header { width: 100%; text-align: center; padding: 12px; background-color: #ffffff !important; border-bottom: 2px solid #000; }
+      .fr-grid-container { padding: 15px 25px; display: flex; flex-direction: column; gap: 12px; flex-grow: 1; justify-content: center; }
+      .fr-card { background-color: #ffffff !important; border: 2px solid #000; border-radius: 2px; display: flex; align-items: center; padding: 10px 20px; -webkit-print-color-adjust: exact; }
+      .fr-card-full { width: 100%; justify-content: center; font-size: 34pt; font-weight: 900; }
+      .fr-row-split { display: flex; gap: 12px; width: 100%; }
+      .fr-label-box { width: 35%; font-size: 24pt; font-weight: bold; white-space: nowrap; }
+      .fr-val-box { width: 65%; font-size: 28pt; font-weight: bold; text-align: center; }
+      .fr-cidade-box { flex-grow: 1; font-size: 20pt; font-weight: bold; text-align: center; }
+      .fr-volume-box { width: 100%; justify-content: center; font-size: 32pt; font-weight: bold; }
+      .fr-pedido-bar { text-align: right; font-size: 11pt; font-weight: bold; padding: 2px 25px 5px 0; }
+
+      .p-footer-table { width: 100%; border-collapse: collapse; border-top: 2px solid #000; background-color: #ffffff !important; }
+      .p-footer-table td { padding: 25px 15px 15px 15px; font-size: 11pt; font-weight: bold; vertical-align: bottom; }
+      .p-linha-ass { display: inline-block; width: 320px; border-bottom: 2px solid #000; margin-left: 8px; }
+
+      /* Estilos Específicos para a Impressão da Lista Completa de Protocolos */
+      .lista-impressao-container {
+        width: 100%;
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 95vh;
+      }
+      .lista-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #000;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+      }
+      .lista-header img { max-height: 45px; }
+      .lista-header h2 { margin: 0; font-size: 16pt; text-align: center; flex-grow: 1; }
+
+      table.lista-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+      }
+      table.lista-table th {
+        background-color: #e6e6e6 !important;
+        border: 1px solid #000;
+        padding: 6px 8px;
+        font-size: 10pt;
+        text-align: left;
+        -webkit-print-color-adjust: exact;
+      }
+      table.lista-table td {
+        border: 1px solid #000;
+        padding: 6px 8px;
+        font-size: 9.5pt;
+      }
+
+      .lista-rodape {
+        margin-top: 30px;
+        padding-top: 10px;
+      }
+      .assinatura-block {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 40px;
+      }
+      .linha-assinatura-box {
+        text-align: center;
+        width: 60%;
+      }
+      .linha-assinatura-box .linha {
+        border-top: 1.5px solid #000;
+        margin-bottom: 5px;
+      }
+      .linha-assinatura-box .rotulo {
+        font-size: 10pt;
+        font-weight: bold;
+      }
+      .data-assinatura {
+        font-size: 10pt;
+        font-weight: bold;
+        margin-top: 6px;
+      }
+      .print-copyright {
+        text-align: center;
+        margin-top: 15px;
+        font-size: 8pt;
+        color: #333;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <datalist id="lista-lojas"></datalist>
+
+  <div class="app-container">
+    <div class="header-banner">
+      <img src="https://sleephouse.vteximg.com.br/arquivos/main-logo-gray.png" alt="Sleep House Colchões" class="brand-logo">
+    </div>
+
+    <div class="type-selector">
+      <label for="seletor-modo">Tipo de Protocolo:</label>
+      <select id="seletor-modo" class="mode-dropdown" onchange="alternarModo(this.value)">
+        <option value="lojas">PROTOCOLOS DE LOJAS</option>
+        <option value="franquias">PROTOCOLOS DE FRANQUIAS (NF / PEDIDO)</option>
+      </select>
+    </div>
+
+
+    <div class="table-title" id="titulo-tabela">LISTA DOS PROTOCOLOS DE LOJAS</div>
+
+    <div class="table-wrapper">
+      <table class="editor-table">
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+    <div class="actions-bar">
+      <button class="btn-add" onclick="adicionarLinha()">+ Adicionar Linha</button>
+      <div>
+        <button class="btn-email" onclick="enviarEmailGmail()">📧 Enviar E-mail (Gmail)</button>
+        <button class="btn-print-list" onclick="imprimirListaProtocolos()">📋 Imprimir Lista de Protocolos</button>
+        <button class="btn-print" onclick="gerarEImprimir()">🏷️ Gerar e Imprimir Etiquetas/Protocolos</button>
+      </div>
+    </div>
+
+    <div class="app-footer">
+      ©2026 TSN.
+    </div>
+  </div>
+
+  <div id="print-area"></div>
+
+  <script>
+    let modoAtual = 'lojas';
+
+    // BANCO DE DADOS INTEGRADO
+    let bancoLojas = {};
+    const URL_PLANILHA_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRN3kUFLTzGKEMkWSYCCn3qach7wnBdaO6KeFxqHhxw3QEZe3t468ISq4rrJPTZeqhduS7GrFmIZFsd/pub?gid=0&single=true&output=csv";
+
+    async function carregarBancoDeDados() {
+      try {
+        const resposta = await fetch(URL_PLANILHA_CSV);
+        const textoCsv = await resposta.text();
+        const linhas = textoCsv.split(/\r?\n/).slice(1); // Pula o cabeçalho COD,REF,END
+
+        bancoLojas = {};
+        linhas.forEach(linha => {
+          if (!linha.trim()) return;
+          // Separa as colunas respeitando vírgulas dentro de endereços entre aspas
+          const colunas = linha.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+          if (colunas.length >= 3) {
+            const codigo = colunas[0].replace(/^"|"$/g, '').trim().toUpperCase();
+            const ref = colunas[1].replace(/^"|"$/g, '').trim().toUpperCase();
+            const end = colunas[2].replace(/^"|"$/g, '').trim().toUpperCase();
+            if (codigo) {
+              bancoLojas[codigo] = { ref, end };
+            }
+          }
+        });
+
+        atualizarDatalist();
+      } catch (erro) {
+        console.error("Erro ao carregar planilha:", erro);
+        alert("Aviso: Não foi possível carregar os endereços da planilha online.");
+      }
+    }
+
+    function extrairCidadeUf(endereco) {
+      let cidade = '';
+      let uf = '';
+      if (!endereco) return { cidade, uf };
+
+      const partes = endereco.split('-').map(p => p.trim());
+      if (partes.length >= 2) {
+        uf = partes[partes.length - 1];
+        cidade = partes[partes.length - 2];
+      }
+      return { cidade, uf };
+    }
+
+    function atualizarDatalist() {
+      const datalist = document.getElementById('lista-lojas');
+      datalist.innerHTML = '';
+      Object.keys(bancoLojas).forEach(key => {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = `${key} - ${bancoLojas[key].ref || ''}`;
+        datalist.appendChild(option);
+      });
+    }
+
+    function alternarModo(novoModo) {
+      modoAtual = novoModo;
+      document.getElementById('seletor-modo').value = modoAtual;
+      document.getElementById('titulo-tabela').textContent = modoAtual === 'lojas' ? 'LISTA DOS PROTOCOLOS DE LOJAS' : 'LISTA DOS PROTOCOLOS DE FRANQUIAS (NF)';
+
+      montarCabecalhoTabela();
+      document.getElementById('table-body').innerHTML = '';
+      
+      if (modoAtual === 'lojas') {
+        adicionarLinha("LOJA ");
+      } else {
+        adicionarLinhaFranquia("FR");
+      }
+    }
+
+    function montarCabecalhoTabela() {
+      const thead = document.getElementById('table-head');
+      if (modoAtual === 'lojas') {
+        thead.innerHTML = `
+          <tr>
+            <th style="width: 15%;">DESTINO</th>
+            <th style="width: 20%;">REFERENCIA</th>
+            <th style="width: 35%;">ENDEREÇO</th>
+            <th style="width: 20%;">CONTEÚDO</th>
+            <th style="width: 8%;">VOLUME</th>
+            <th style="width: 2%;"></th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th style="width: 15%;">FRANQUIA</th>
+            <th style="width: 15%;">NF</th>
+            <th style="width: 30%;">CIDADE / UF</th>
+            <th style="width: 10%;">UF</th>
+            <th style="width: 10%;">VOLUME</th>
+            <th style="width: 18%;">PEDIDO</th>
+            <th style="width: 2%;"></th>
+          </tr>
+        `;
+      }
+    }
+
+    function buscarDadosAuto(input) {
+      const valor = input.value.trim().toUpperCase();
+      const row = input.closest('tr');
+
+      if (bancoLojas[valor]) {
+        if (modoAtual === 'lojas') {
+          row.querySelector('.inp-referencia').value = bancoLojas[valor].ref || '';
+          row.querySelector('.inp-endereco').value = bancoLojas[valor].end || '';
+        } else {
+          const { cidade, uf } = extrairCidadeUf(bancoLojas[valor].end);
+          row.querySelector('.inp-cidade').value = cidade || bancoLojas[valor].ref || '';
+          row.querySelector('.inp-uf').value = uf || '';
+        }
+      }
+    }
+
+    function adicionarLinha(destino = '', cont = 'MATERIAL DE ESCRITÓRIO', vol = ' ') {
+      if (modoAtual === 'franquias') {
+        adicionarLinhaFranquia();
+        return;
+      }
+      const tbody = document.getElementById('table-body');
+      const tr = document.createElement('tr');
+      
+      let ref = '', end = '';
+      if (bancoLojas[destino]) {
+        ref = bancoLojas[destino].ref;
+        end = bancoLojas[destino].end;
+      }
+
+      tr.innerHTML = `
+        <td><input type="text" class="inp-destino" list="lista-lojas" value="${destino}" oninput="buscarDadosAuto(this)" placeholder="Ex: LOJA 12"></td>
+        <td><input type="text" class="inp-referencia" value="${ref}" placeholder="Referência..."></td>
+        <td><input type="text" class="inp-endereco" value="${end}" placeholder="Endereço..."></td>
+        <td><input type="text" class="inp-conteudo" value="${cont}"></td>
+        <td><input type="text" class="inp-volume" value="${vol}"></td>
+        <td><button class="btn-delete" onclick="removerLinha(this)">×</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function adicionarLinhaFranquia(franquia = '', nf = '', vol = ' ', pedido = '') {
+      const tbody = document.getElementById('table-body');
+      const tr = document.createElement('tr');
+      
+      let cidade = '', uf = '';
+      if (bancoLojas[franquia]) {
+        const extraido = extrairCidadeUf(bancoLojas[franquia].end);
+        cidade = extraido.cidade || bancoLojas[franquia].ref;
+        uf = extraido.uf;
+      }
+
+      tr.innerHTML = `
+        <td><input type="text" class="inp-franquia" list="lista-lojas" value="${franquia}" oninput="buscarDadosAuto(this)" placeholder="Ex: FR81"></td>
+        <td><input type="text" class="inp-nf" value="${nf}" placeholder="Ex: 0000294"></td>
+        <td><input type="text" class="inp-cidade" value="${cidade}" placeholder="Cidade..."></td>
+        <td><input type="text" class="inp-uf" value="${uf}" placeholder="SP"></td>
+        <td><input type="text" class="inp-volume" value="${vol}"></td>
+        <td><input type="text" class="inp-pedido" value="${pedido}" placeholder="Ex: 0001995"></td>
+        <td><button class="btn-delete" onclick="removerLinha(this)">×</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removerLinha(btn) { btn.closest('tr').remove(); }
+
+    function obterDataHoje() {
+      const hoje = new Date();
+      return `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
+    }
+
+    // FUNÇÃO: Enviar e-mail via Gmail
+    function enviarEmailGmail() {
+      const rows = document.querySelectorAll('#table-body tr');
+      const dataHoje = obterDataHoje();
+      let corpoEmail = `Prezados,\n\nSegue relação dos protocolos de transporte gerados em ${dataHoje}:\n\n`;
+      let contador = 0;
+
+      rows.forEach(row => {
+        if (modoAtual === 'lojas') {
+          const destino = row.querySelector('.inp-destino').value.trim();
+          const referencia = row.querySelector('.inp-referencia').value.trim();
+          const endereco = row.querySelector('.inp-endereco').value.trim();
+          const conteudo = row.querySelector('.inp-conteudo').value.trim();
+          const volume = row.querySelector('.inp-volume').value.trim();
+
+          if (!destino && !endereco) return;
+          contador++;
+          corpoEmail += `${contador}. DESTINO: ${destino} | REF: ${referencia}\n   ENDEREÇO: ${endereco}\n   CONTEÚDO: ${conteudo} | VOLUMES: ${volume}\n\n`;
+        } else {
+          const franquia = row.querySelector('.inp-franquia').value.trim();
+          const nf = row.querySelector('.inp-nf').value.trim();
+          const cidade = row.querySelector('.inp-cidade').value.trim();
+          const uf = row.querySelector('.inp-uf').value.trim();
+          const volume = row.querySelector('.inp-volume').value.trim();
+          const pedido = row.querySelector('.inp-pedido').value.trim();
+
+          if (!franquia && !nf) return;
+          contador++;
+          const txtCidadeUf = uf ? `${cidade} - ${uf}` : cidade;
+          corpoEmail += `${contador}. FRANQUIA: ${franquia} | NF: ${nf}\n   CIDADE/UF: ${txtCidadeUf}\n   PEDIDO: ${pedido} | VOLUMES: ${volume}\n\n`;
+        }
+      });
+
+      if (contador === 0) {
+        alert('Insira pelo menos um registro para enviar por e-mail.');
+        return;
+      }
+
+      const cc = 'transportes@sleephouse.com.br,expedicao@sleephouse.com.br,fernando.alonso@sleephouse.com.br';
+      const assunto = `Protocolos de Transporte (${modoAtual === 'lojas' ? 'Lojas' : 'Franquias'}) - ${dataHoje}`;
+
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&cc=${encodeURIComponent(cc)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoEmail)}`;
+
+      window.open(gmailUrl, '_blank');
+    }
+
+    // FUNÇÃO: Imprimir o Formulário Consolidado da Lista de Protocolos
+    function imprimirListaProtocolos() {
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = '';
+      const rows = document.querySelectorAll('#table-body tr');
+      const dataHoje = obterDataHoje();
+
+      let tabelaLinhasHtml = '';
+      let contador = 0;
+      let totalVolumes = 0;
+
+      rows.forEach(row => {
+        if (modoAtual === 'lojas') {
+          const destino = row.querySelector('.inp-destino').value.trim();
+          const referencia = row.querySelector('.inp-referencia').value.trim();
+          const endereco = row.querySelector('.inp-endereco').value.trim();
+          const conteudo = row.querySelector('.inp-conteudo').value.trim();
+          const volume = row.querySelector('.inp-volume').value.trim();
+
+          if (!destino && !endereco) return;
+          contador++;
+          const volNum = parseInt(volume) || 0;
+          totalVolumes += volNum;
+
+          tabelaLinhasHtml += `
+            <tr>
+              <td style="text-align: center; font-weight: bold;">${contador}</td>
+              <td style="font-weight: bold;">${destino}</td>
+              <td>${referencia}</td>
+              <td>${endereco}</td>
+              <td>${conteudo}</td>
+              <td style="text-align: center; font-weight: bold;">${volume}</td>
+            </tr>
+          `;
+        } else {
+          const franquia = row.querySelector('.inp-franquia').value.trim();
+          const nf = row.querySelector('.inp-nf').value.trim();
+          const cidade = row.querySelector('.inp-cidade').value.trim();
+          const uf = row.querySelector('.inp-uf').value.trim();
+          const volume = row.querySelector('.inp-volume').value.trim();
+          const pedido = row.querySelector('.inp-pedido').value.trim();
+
+          if (!franquia && !nf) return;
+          contador++;
+          const volNum = parseInt(volume) || 0;
+          totalVolumes += volNum;
+
+          const txtCidadeUf = uf ? `${cidade} - ${uf}` : cidade;
+
+          tabelaLinhasHtml += `
+            <tr>
+              <td style="text-align: center; font-weight: bold;">${contador}</td>
+              <td style="font-weight: bold;">${franquia}</td>
+              <td style="text-align: center;">${nf}</td>
+              <td>${txtCidadeUf}</td>
+              <td style="text-align: center;">${pedido}</td>
+              <td style="text-align: center; font-weight: bold;">${volume}</td>
+            </tr>
+          `;
+        }
+      });
+
+      if (contador === 0) {
+        alert('Insira pelo menos um registro para gerar a lista.');
+        return;
+      }
+
+      const tituloLista = modoAtual === 'lojas' ? 'RELAÇÃO DE PROTOCOLOS DE TRANSPORTE - LOJAS' : 'RELAÇÃO DE PROTOCOLOS DE TRANSPORTE - FRANQUIAS';
+
+      let cabecalhoTabelaHtml = '';
+      if (modoAtual === 'lojas') {
+        cabecalhoTabelaHtml = `
+          <tr>
+            <th style="width: 5%; text-align: center;">ID</th>
+            <th style="width: 15%;">DESTINO</th>
+            <th style="width: 20%;">REFERÊNCIA</th>
+            <th style="width: 35%;">ENDEREÇO</th>
+            <th style="width: 15%;">CONTEÚDO</th>
+            <th style="width: 10%; text-align: center;">VOLUMES</th>
+          </tr>
+        `;
+      } else {
+        cabecalhoTabelaHtml = `
+          <tr>
+            <th style="width: 5%; text-align: center;">ID</th>
+            <th style="width: 20%;">FRANQUIA</th>
+            <th style="width: 15%; text-align: center;">NOTA FISCAL</th>
+            <th style="width: 35%;">CIDADE / UF</th>
+            <th style="width: 15%; text-align: center;">PEDIDO</th>
+            <th style="width: 10%; text-align: center;">VOLUMES</th>
+          </tr>
+        `;
+      }
+
+      const container = document.createElement('div');
+      container.className = 'lista-impressao-container';
+      container.innerHTML = `
+        <div>
+          <div class="lista-header">
+            <img src="https://sleephouse.vteximg.com.br/arquivos/main-logo-gray.png" alt="Sleep House">
+            <h2>${tituloLista}</h2>
+          </div>
+
+          <table class="lista-table">
+            <thead>
+              ${cabecalhoTabelaHtml}
+            </thead>
+            <tbody>
+              ${tabelaLinhasHtml}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" style="text-align: left; font-weight: bold; background-color: #f2f2f2;">TOTAL DE REGISTROS: ${contador}</td>
+                <td style="text-align: right; font-weight: bold; background-color: #f2f2f2;">TOTAL DE VOLUMES:</td>
+                <td style="text-align: center; font-weight: bold; background-color: #f2f2f2;">${totalVolumes}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="lista-rodape">
+          <div class="assinatura-block">
+            <div class="linha-assinatura-box">
+              <div class="linha"></div>
+              <div class="rotulo">Assinatura do Responsável do Setor</div>
+              <div class="data-assinatura">Data: ${dataHoje}</div>
+            </div>
+          </div>
+          <div class="print-copyright">©2026 TSN.</div>
+        </div>
+      `;
+
+      printArea.appendChild(container);
+      window.print();
+    }
+
+    function gerarEImprimir() {
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = '';
+      const rows = document.querySelectorAll('#table-body tr');
+      let contador = 0;
+      const dataHoje = obterDataHoje();
+
+      rows.forEach(row => {
+        if (modoAtual === 'lojas') {
+          const destino = row.querySelector('.inp-destino').value.trim();
+          const referencia = row.querySelector('.inp-referencia').value.trim();
+          const endereco = row.querySelector('.inp-endereco').value.trim();
+          const conteudo = row.querySelector('.inp-conteudo').value.trim();
+          const volume = row.querySelector('.inp-volume').value.trim();
+
+          if (!destino && !endereco) return;
+          contador++;
+
+          const card = document.createElement('div');
+          card.className = 'protocolo-loja-page';
+          card.innerHTML = `
+            <div>
+              <table class="p-header-table">
+                <tr>
+                  <td class="p-destaque-box">
+                    <div class="p-destaque-label">Destino:</div>
+                    <div class="p-destaque-val">${destino}</div>
+                  </td>
+                  <td class="p-header-main">
+                    <img src="https://sleephouse.vteximg.com.br/arquivos/main-logo-gray.png" class="p-logo-img"><br>
+                    <div class="p-title">PROTOCOLO DE TRANSPORTE</div>
+                    <div class="p-ref">${referencia}</div>
+                  </td>
+                </tr>
+              </table>
+
+              <div class="p-section-header">ENDEREÇO</div>
+              <div class="p-section-content">${endereco}</div>
+
+              <div class="p-section-header">CONTEÚDO</div>
+              <div class="p-section-content">${conteudo}</div>
+
+              <div class="p-section-header">QUANTIDADE</div>
+              <div class="p-section-content">${volume} VOLUME(S)</div>
+            </div>
+
+            <table class="p-footer-table">
+              <tr>
+                <td style="width: 65%;">Assinatura do responsável: <span class="p-linha-ass"></span></td>
+                <td style="width: 35%; text-align: right;">Data da entrega: ${dataHoje}</td>
+              </tr>
+            </table>
+          `;
+          printArea.appendChild(card);
+        } else {
+          const franquia = row.querySelector('.inp-franquia').value.trim();
+          const nf = row.querySelector('.inp-nf').value.trim();
+          const cidade = row.querySelector('.inp-cidade').value.trim();
+          const uf = row.querySelector('.inp-uf').value.trim();
+          const volume = row.querySelector('.inp-volume').value.trim();
+          const pedido = row.querySelector('.inp-pedido').value.trim();
+
+          if (!franquia && !nf) return;
+          contador++;
+
+          let txtFranquia = franquia.toUpperCase();
+          if (txtFranquia.startsWith('FR') && !txtFranquia.startsWith('FR - ')) {
+            txtFranquia = txtFranquia.replace('FR', 'FR - ');
+          }
+
+          const txtCidadeUf = uf ? `${cidade} - ${uf}` : cidade;
+
+          const card = document.createElement('div');
+          card.className = 'protocolo-franquia-page';
+          card.innerHTML = `
+            <div>
+              <div class="fr-logo-header">
+                <img src="https://sleephouse.vteximg.com.br/arquivos/main-logo-gray.png" style="max-height:48px;">
+              </div>
+
+              <div class="fr-grid-container">
+                <div class="fr-card fr-card-full">${txtFranquia}</div>
+
+                <div class="fr-row-split">
+                  <div class="fr-card fr-label-box">Nota Fiscal:</div>
+                  <div class="fr-card fr-val-box">${nf}</div>
+                </div>
+
+                <div class="fr-row-split">
+                  <div class="fr-card fr-label-box" style="width: 30%;">Cidade:</div>
+                  <div class="fr-card fr-cidade-box">${txtCidadeUf}</div>
+                </div>
+
+                <div class="fr-card fr-volume-box">${volume} Volume</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="fr-pedido-bar">PEDIDO: ${pedido}</div>
+              <table class="p-footer-table">
+                <tr>
+                  <td style="width: 65%;">Assinatura do responsável: <span class="p-linha-ass"></span></td>
+                  <td style="width: 35%; text-align: right;">Data da entrega: ${dataHoje}</td>
+                </tr>
+              </table>
+            </div>
+          `;
+          printArea.appendChild(card);
+        }
+      });
+
+      if (contador === 0) {
+        alert('Insira pelo menos um registro para gerar o protocolo.');
+        return;
+      }
+
+      window.print();
+    }
+
+    window.onload = () => {
+      // Inicialização do sistema
+      carregarBancoDeDados();
+      alternarModo('lojas');
+    };
+  </script>
+</body>
+</html>
