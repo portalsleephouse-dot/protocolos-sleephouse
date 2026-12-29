@@ -351,11 +351,15 @@
       }
     }
 
-    function buscarDadosAuto(input) {
+        function buscarDadosAuto(input) {
       const valor = input.value.trim().toUpperCase();
       const row = input.closest('tr');
 
       if (bancoLojas[valor]) {
+        // Se o código EXISTE na planilha, preenche e deixa a borda normal
+        input.style.borderColor = '';
+        input.style.backgroundColor = '';
+
         if (modoAtual === 'lojas') {
           row.querySelector('.inp-referencia').value = bancoLojas[valor].ref || '';
           row.querySelector('.inp-endereco').value = bancoLojas[valor].end || '';
@@ -364,8 +368,23 @@
           row.querySelector('.inp-cidade').value = cidade || bancoLojas[valor].ref || '';
           row.querySelector('.inp-uf').value = uf || '';
         }
+      } else {
+        // Se o código NÃO EXISTE (ex: LOJA 203), LIMPA os campos anteriores na hora!
+        if (modoAtual === 'lojas') {
+          row.querySelector('.inp-referencia').value = '';
+          row.querySelector('.inp-endereco').value = '';
+        } else {
+          row.querySelector('.inp-cidade').value = '';
+          row.querySelector('.inp-uf').value = '';
+        }
+
+        // Alerta visual: pinta a borda de vermelho se tiver algo digitado que não existe
+        const temTextoInvalido = valor.length > 0 && valor !== 'LOJA' && valor !== 'FR';
+        input.style.borderColor = temTextoInvalido ? '#e74c3c' : '';
+        input.style.backgroundColor = temTextoInvalido ? '#fdecea' : '';
       }
     }
+
 
     function adicionarLinha(destino = '', cont = 'MATERIAL DE ESCRITÓRIO', vol = ' ') {
       if (modoAtual === 'franquias') {
