@@ -963,7 +963,7 @@
   let mensagemBloqueioGlobal = "";
   let sistemaBloqueado = false;
 
-  // --- ATALHO SECRETO: 3 CLIQUES EXATAMENTE EM "©2026 TSN." ---
+  // --- ATALHO SECRETO: 5 CLIQUES EXATAMENTE EM "©2026 TSN." ---
   let contadorCliques = 0;
   let tempoUltimoClique = 0;
 
@@ -982,7 +982,7 @@
       contadorCliques++;
       tempoUltimoClique = agora;
 
-      if (contadorCliques === 3) {
+      if (contadorCliques === 5) {
         contadorCliques = 0;
         window.open(LINK_ADMIN_GITHUB, '_blank');
       }
@@ -1023,7 +1023,7 @@
           <div style="background:white; padding:40px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:450px;">
             <h2 style="color:#d9534f; margin-top:0;">Sistema Expirado</h2>
             <p style="color:#333; line-height:1.5;">${mensagemBloqueioGlobal}</p>
-            <p style="font-weight:bold; font-size:18px; color:#222;">Valor: R$ 19,99 / mês</p>
+            <p style="font-weight:bold; font-size:18px; color:#222;"> - </p>
             <a href="https://wa.me." target="_blank" style="display:inline-block; margin-top:10px; background:#25D366; color:white; text-decoration:none; font-weight:bold; padding:12px 24px; border-radius:6px; font-size:15px;">
               Renovar pelo WhatsApp: (11) 94353-0297
             </a>
@@ -1057,7 +1057,7 @@
         ? `${dias}d ${h}h ${m}m ${s}s` 
         : `${h}h ${m}m ${s}s`;
 
-      aviso.innerText = `⚠️ ATENÇÃO: Este sistema expira em ${textoTempo}. Renovação mensal: R$ 19,99.`;
+      aviso.innerText = `⚠️ ATENÇÃO: Este sistema expira em ${textoTempo}. Para manutenção!.`;
     }
   }
 
