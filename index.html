@@ -749,16 +749,14 @@
       window.print();
     }
 
-       window.onload = () => {
+    window.onload = () => {
       // Inicialização do sistema
       carregarBancoDeDados();
       alternarModo('lojas');
     };
   </script>
 
-  <!-- Cole o bloco abaixo antes do </body> -->
-  <script>
-    <style>
+  <style>
     @keyframes piscarAlerta {
       0%, 100% { background-color: #ffcc00; color: #000000; }
       50% { background-color: #d9534f; color: #ffffff; }
@@ -772,9 +770,11 @@
   let dataExpiracaoGlobal = null;
   let licencaAtivaGlobal = true;
   let mensagemBloqueioGlobal = "";
+  let sistemaBloqueado = false;
 
   // 1. Busca a configuração no GitHub (a cada 30 segundos)
   async function buscarConfiguracaoLicenca() {
+    if (sistemaBloqueado) return;
     try {
       const resposta = await fetch('./licenca.json?t=' + new Date().getTime());
       const config = await resposta.json();
@@ -792,20 +792,24 @@
 
   // 2. Atualiza o relógio e o pisca-pisca ao vivo (a cada 1 segundo)
   function atualizarCronometroTela() {
-    if (!dataExpiracaoGlobal) return;
+    if (!dataExpiracaoGlobal || sistemaBloqueado) return;
 
     const agora = new Date();
     const diffTempo = dataExpiracaoGlobal - agora;
 
-    // Se o tempo zerou ou "ativo" for false -> BLOQUEIA A TELA
+    // Se o tempo zerou ou "ativo" for false -> REMOVE A FAIXA E BLOQUEIA A TELA
     if (!licencaAtivaGlobal || diffTempo <= 0) {
+      sistemaBloqueado = true;
+      document.body.style.margin = "0";
       document.body.innerHTML = `
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; font-family:sans-serif; background:#f4f4f4; text-align:center; padding:20px;">
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; font-family:sans-serif; background:#f4f4f4; text-align:center; padding:20px; box-sizing:border-box;">
           <div style="background:white; padding:40px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:450px;">
             <h2 style="color:#d9534f; margin-top:0;">Sistema Expirado</h2>
             <p style="color:#333; line-height:1.5;">${mensagemBloqueioGlobal}</p>
             <p style="font-weight:bold; font-size:18px; color:#222;">Valor: R$ 19,99 / mês</p>
-            <p style="color:#666; font-size:14px;">Entre em contato pelo WhatsApp: (11) 94353-0297</p>
+            <a href="https://wa.me." target="_blank" style="display:inline-block; margin-top:10px; background:#25D366; color:white; text-decoration:none; font-weight:bold; padding:12px 24px; border-radius:6px; font-size:15px;">
+              Renovar pelo WhatsApp: (11) 94353-0297
+            </a>
           </div>
         </div>
       `;
@@ -828,7 +832,6 @@
         document.body.prepend(aviso);
       }
 
-      // Formata com zero à esquerda (ex: 09m 05s)
       const h = String(horas).padStart(2, '0');
       const m = String(minutos).padStart(2, '0');
       const s = String(segundos).padStart(2, '0');
@@ -842,8 +845,9 @@
   }
 
   buscarConfiguracaoLicenca();
-  setInterval(buscarConfiguracaoLicenca, 30000); // Checa o arquivo no GitHub a cada 30s
-  setInterval(atualizarCronometroTela, 1000);     // Atualiza os segundos e bloqueia na hora exata
+  setInterval(buscarConfiguracaoLicenca, 30000);
+  setInterval(atualizarCronometroTela, 1000);
   </script>
 </body>
 </html>
+
