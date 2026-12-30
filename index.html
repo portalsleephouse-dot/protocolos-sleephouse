@@ -757,6 +757,7 @@
   </script>
 
   <style>
+  <style>
     @keyframes piscarAlerta {
       0%, 100% { background-color: #ffcc00; color: #000000; }
       50% { background-color: #d9534f; color: #ffffff; }
@@ -764,15 +765,52 @@
     .faixa-piscando {
       animation: piscarAlerta 1.2s infinite;
     }
+
+    @media print {
+      #aviso-licenca {
+        display: none !important;
+      }
+    }
   </style>
 
   <script>
+  // 🔗 COLE AQUI O LINK DIRETO DO SEU ARQUIVO licenca.json NO GITHUB
+  const LINK_ADMIN_GITHUB = "https://github.com/portalsleephouse-dot/";
+
   let dataExpiracaoGlobal = null;
   let licencaAtivaGlobal = true;
   let mensagemBloqueioGlobal = "";
   let sistemaBloqueado = false;
 
-  // 1. Busca a configuração no GitHub (a cada 30 segundos)
+  // --- ATALHO SECRETO: 3 CLIQUES EXATAMENTE EM "©2026 TSN." ---
+  let contadorCliques = 0;
+  let tempoUltimoClique = 0;
+
+  document.addEventListener('click', function(e) {
+    const textoClicado = (e.target.innerText || "").trim();
+
+    // Só conta se clicar exatamente no elemento que contém "©2026 TSN."
+    if (textoClicado === "©2026 TSN.") {
+      const agora = new Date().getTime();
+      
+      // Se demorar mais de 1,5 segundo entre um clique e outro, reinicia
+      if (agora - tempoUltimoClique > 1500) {
+        contadorCliques = 0;
+      }
+
+      contadorCliques++;
+      tempoUltimoClique = agora;
+
+      if (contadorCliques === 3) {
+        contadorCliques = 0;
+        window.open(LINK_ADMIN_GITHUB, '_blank');
+      }
+    } else {
+      contadorCliques = 0;
+    }
+  });
+  // -------------------------------------------------------------
+
   async function buscarConfiguracaoLicenca() {
     if (sistemaBloqueado) return;
     try {
@@ -790,14 +828,12 @@
     }
   }
 
-  // 2. Atualiza o relógio e o pisca-pisca ao vivo (a cada 1 segundo)
   function atualizarCronometroTela() {
     if (!dataExpiracaoGlobal || sistemaBloqueado) return;
 
     const agora = new Date();
     const diffTempo = dataExpiracaoGlobal - agora;
 
-    // Se o tempo zerou ou "ativo" for false -> REMOVE A FAIXA E BLOQUEIA A TELA
     if (!licencaAtivaGlobal || diffTempo <= 0) {
       sistemaBloqueado = true;
       document.body.style.margin = "0";
@@ -811,6 +847,7 @@
               Renovar pelo WhatsApp: (11) 94353-0297
             </a>
           </div>
+          <p style="color:#bbb; font-size:11px; margin-top:20px; user-select:none; cursor:default;">©2026 TSN.</p>
         </div>
       `;
       return;
@@ -821,8 +858,7 @@
     const minutos = Math.floor((diffTempo / (1000 * 60)) % 60);
     const segundos = Math.floor((diffTempo / 1000) % 60);
 
-    // Mostra a faixa se faltar menos de 25 dias
-    if (dias < 25) {
+    if (dias < 7) {
       let aviso = document.getElementById('aviso-licenca');
       if (!aviso) {
         aviso = document.createElement('div');
@@ -850,4 +886,3 @@
   </script>
 </body>
 </html>
-
