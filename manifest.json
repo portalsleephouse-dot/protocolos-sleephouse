@@ -1,0 +1,15 @@
+{
+  "name": "Sistema de Protocolos - Sleep House",
+  "short_name": "Sleep House",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d4a017",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "428x428",
+      "type": "image/png"
+    }
+  ]
+}
