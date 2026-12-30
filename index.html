@@ -768,8 +768,6 @@
       const expiracao = new Date(dataFormatada);
       
       const diffTempo = expiracao - agora;
-      const diasRestantes = Math.floor(diffTempo / (1000 * 60 * 60 * 24));
-      const horasRestantes = Math.floor((diffTempo / (1000 * 60 * 60)) % 24);
 
       // 1. Se o prazo/hora acabou ou "ativo" for false -> BLOQUEIA A TELA
       if (!config.ativo || diffTempo <= 0) {
@@ -783,9 +781,16 @@
             </div>
           </div>
         `;
-      } 
+        return;
+      }
+
+      // Cálculo exato de dias, horas e minutos
+      const diasRestantes = Math.floor(diffTempo / (1000 * 60 * 60 * 24));
+      const horasRestantes = Math.floor((diffTempo / (1000 * 60 * 60)) % 24);
+      const minutosRestantes = Math.floor((diffTempo / (1000 * 60)) % 60);
+
       // 2. Se faltam menos de 7 dias -> MOSTRA OU ATUALIZA O AVISO NO TOPO
-      else if (diasRestantes < 7) {
+      if (diasRestantes < 7) {
         let aviso = document.getElementById('aviso-licenca');
         if (!aviso) {
           aviso = document.createElement('div');
@@ -794,9 +799,14 @@
           document.body.prepend(aviso);
         }
         
-        const textoTempo = diasRestantes > 0 
-          ? `${diasRestantes} dia(s) e ${horasRestantes} hora(s)` 
-          : `${horasRestantes} hora(s)`;
+        let textoTempo = "";
+        if (diasRestantes > 0) {
+          textoTempo = `${diasRestantes} dia(s), ${horasRestantes} hora(s) e ${minutosRestantes} minuto(s)`;
+        } else if (horasRestantes > 0) {
+          textoTempo = `${horasRestantes} hora(s) e ${minutosRestantes} minuto(s)`;
+        } else {
+          textoTempo = `${minutosRestantes > 0 ? minutosRestantes : 1} minuto(s)`;
+        }
 
         aviso.innerText = `⚠️ Aviso: Este sistema expira em ${textoTempo}. Valor para renovação mensal: R$ 19,99.`;
       }
@@ -806,7 +816,8 @@
   }
 
   verificarLicenca();
-  setInterval(verificarLicenca, 60000);
+  // Atualiza a contagem na tela a cada 15 segundos
+  setInterval(verificarLicenca, 15000);
   </script>
 </body>
 </html>
