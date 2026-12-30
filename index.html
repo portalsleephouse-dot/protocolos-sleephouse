@@ -825,7 +825,7 @@
       }
     }
   </style>
-  <style>
+   <style>
     @media print {
       #btn-limpar-rascunho {
         display: none !important;
@@ -834,11 +834,14 @@
   </style>
 
   <script>
-  // --- SALVAMENTO AUTOMÁTICO COMPLETO (INCLUINDO LINHAS DINÂMICAS) ---
-  const CHAVE_SALVAMENTO = 'protocolo_rascunho_v2';
+  // --- SALVAMENTO AUTOMÁTICO DEFINITIVO ---
+  const CHAVE_SALVAMENTO = 'protocolo_rascunho_v3';
+  let restaurandoDados = false;
 
-  // 1. Salva modo ativo, quantidade de linhas da tabela e valores de todos os campos
+  // 1. Salva a aba selecionada, a quantidade de linhas e o valor exato de cada campo
   function salvarRascunhoAutomatico() {
+    if (restaurandoDados) return;
+
     const linhasTabela = document.querySelectorAll('tbody tr').length;
     const campos = document.querySelectorAll('input, select, textarea');
     const valores = [];
@@ -846,32 +849,35 @@
     campos.forEach((campo) => {
       if (campo.type === 'button' || campo.type === 'submit' || campo.type === 'reset') return;
       valores.push({
-        id: campo.id || '',
-        name: campo.name || '',
         type: campo.type,
         value: (campo.type === 'checkbox' || campo.type === 'radio') ? campo.checked : campo.value
       });
     });
 
-    const estado = {
+    // Descobre se está na aba Franquias ou Lojas
+    const botoes = Array.from(document.querySelectorAll('button'));
+    const btnFranquias = botoes.find(b => b.innerText.includes('FRANQUIAS'));
+    const ehFranquia = btnFranquias && (btnFranquias.classList.contains('active') || btnFranquias.style.backgroundColor !== '');
+
+    localStorage.setItem(CHAVE_SALVAMENTO, JSON.stringify({
       qtdLinhas: linhasTabela,
       campos: valores
-    };
-
-    localStorage.setItem(CHAVE_SALVAMENTO, JSON.stringify(estado));
+    }));
   }
 
-  // 2. Restaura as linhas da tabela e preenche todos os campos
+  // 2. Restaura os dados somente DEPOIS que o sistema original terminou de carregar
   function restaurarRascunhoAutomatico() {
     const salvo = localStorage.getItem(CHAVE_SALVAMENTO);
     if (!salvo) return;
 
     try {
+      restaurandoDados = true;
       const estado = JSON.parse(salvo);
+
+      // Recria as linhas extras se havia mais de 1 linha preenchida
       const linhasAtuais = document.querySelectorAll('tbody tr').length;
       const diferencaLinhas = (estado.qtdLinhas || 0) - linhasAtuais;
 
-      // Se havia mais linhas antes de atualizar, clica em "+ Adicionar Linha" para recriá-las
       if (diferencaLinhas > 0) {
         const botoes = Array.from(document.querySelectorAll('button'));
         const btnAddLinha = botoes.find(b => b.innerText.includes('Adicionar Linha'));
@@ -882,7 +888,7 @@
         }
       }
 
-      // Preenche os campos restaurados
+      // Preenche cada campo na ordem exata
       const camposAtuais = Array.from(document.querySelectorAll('input, select, textarea'))
         .filter(c => c.type !== 'button' && c.type !== 'submit' && c.type !== 'reset');
 
@@ -895,15 +901,15 @@
         } else {
           campo.value = item.value;
         }
-        campo.dispatchEvent(new Event('change', { bubbles: true }));
-        campo.dispatchEvent(new Event('input', { bubbles: true }));
       });
     } catch (e) {
-      console.log("Erro ao restaurar dados salvos.");
+      console.log("Erro ao restaurar dados.");
+    } finally {
+      setTimeout(() => { restaurandoDados = false; }, 200);
     }
   }
 
-  // 3. Cria o botão "Limpar Campos" ao lado de "Gerar e Imprimir Etiquetas"
+  // 3. Cria o botão "Limpar Campos"
   function criarBotaoLimpar() {
     if (document.getElementById('btn-limpar-rascunho')) return;
 
@@ -925,24 +931,26 @@
 
     if (botaoEtiquetas && botaoEtiquetas.parentNode) {
       botaoEtiquetas.parentNode.appendChild(btnLimpar);
-    } else {
-      document.body.appendChild(btnLimpar);
     }
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  // Espera a janela carregar por completo + 600ms para ganhar do alternarModo('lojas')
+  window.addEventListener('load', () => {
     setTimeout(() => {
       criarBotaoLimpar();
       restaurarRascunhoAutomatico();
+
+      // Salva continuamente a cada alteração ou digitação
       document.addEventListener('input', salvarRascunhoAutomatico);
       document.addEventListener('change', salvarRascunhoAutomatico);
-      // Também salva se adicionar ou remover uma linha
+      document.addEventListener('keyup', salvarRascunhoAutomatico);
+      
       document.addEventListener('click', (e) => {
-        if (e.target.closest('button')) {
-          setTimeout(salvarRascunhoAutomatico, 100);
+        if (e.target.closest('button') && e.target.id !== 'btn-limpar-rascunho') {
+          setTimeout(salvarRascunhoAutomatico, 150);
         }
       });
-    }, 350);
+    }, 600);
   });
   </script>
 
