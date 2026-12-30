@@ -825,6 +825,126 @@
       }
     }
   </style>
+  <style>
+    @media print {
+      #btn-limpar-rascunho {
+        display: none !important;
+      }
+    }
+  </style>
+
+  <script>
+  // --- SALVAMENTO AUTOMÁTICO COMPLETO (INCLUINDO LINHAS DINÂMICAS) ---
+  const CHAVE_SALVAMENTO = 'protocolo_rascunho_v2';
+
+  // 1. Salva modo ativo, quantidade de linhas da tabela e valores de todos os campos
+  function salvarRascunhoAutomatico() {
+    const linhasTabela = document.querySelectorAll('tbody tr').length;
+    const campos = document.querySelectorAll('input, select, textarea');
+    const valores = [];
+
+    campos.forEach((campo) => {
+      if (campo.type === 'button' || campo.type === 'submit' || campo.type === 'reset') return;
+      valores.push({
+        id: campo.id || '',
+        name: campo.name || '',
+        type: campo.type,
+        value: (campo.type === 'checkbox' || campo.type === 'radio') ? campo.checked : campo.value
+      });
+    });
+
+    const estado = {
+      qtdLinhas: linhasTabela,
+      campos: valores
+    };
+
+    localStorage.setItem(CHAVE_SALVAMENTO, JSON.stringify(estado));
+  }
+
+  // 2. Restaura as linhas da tabela e preenche todos os campos
+  function restaurarRascunhoAutomatico() {
+    const salvo = localStorage.getItem(CHAVE_SALVAMENTO);
+    if (!salvo) return;
+
+    try {
+      const estado = JSON.parse(salvo);
+      const linhasAtuais = document.querySelectorAll('tbody tr').length;
+      const diferencaLinhas = (estado.qtdLinhas || 0) - linhasAtuais;
+
+      // Se havia mais linhas antes de atualizar, clica em "+ Adicionar Linha" para recriá-las
+      if (diferencaLinhas > 0) {
+        const botoes = Array.from(document.querySelectorAll('button'));
+        const btnAddLinha = botoes.find(b => b.innerText.includes('Adicionar Linha'));
+        if (btnAddLinha) {
+          for (let i = 0; i < diferencaLinhas; i++) {
+            btnAddLinha.click();
+          }
+        }
+      }
+
+      // Preenche os campos restaurados
+      const camposAtuais = Array.from(document.querySelectorAll('input, select, textarea'))
+        .filter(c => c.type !== 'button' && c.type !== 'submit' && c.type !== 'reset');
+
+      estado.campos.forEach((item, index) => {
+        const campo = camposAtuais[index];
+        if (!campo) return;
+
+        if (campo.type === 'checkbox' || campo.type === 'radio') {
+          campo.checked = item.value;
+        } else {
+          campo.value = item.value;
+        }
+        campo.dispatchEvent(new Event('change', { bubbles: true }));
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    } catch (e) {
+      console.log("Erro ao restaurar dados salvos.");
+    }
+  }
+
+  // 3. Cria o botão "Limpar Campos" ao lado de "Gerar e Imprimir Etiquetas"
+  function criarBotaoLimpar() {
+    if (document.getElementById('btn-limpar-rascunho')) return;
+
+    const btnLimpar = document.createElement('button');
+    btnLimpar.id = 'btn-limpar-rascunho';
+    btnLimpar.type = 'button';
+    btnLimpar.innerText = '🗑️ Limpar Campos';
+    btnLimpar.style.cssText = "background:#dc3545; color:white; border:none; padding:10px 16px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px; margin-left:8px; box-shadow:0 2px 4px rgba(0,0,0,0.2);";
+
+    btnLimpar.onclick = function() {
+      if (confirm("Deseja realmente apagar todos os protocolos preenchidos na tela?")) {
+        localStorage.removeItem(CHAVE_SALVAMENTO);
+        location.reload();
+      }
+    };
+
+    const botoesExistentes = Array.from(document.querySelectorAll('button'));
+    const botaoEtiquetas = botoesExistentes.find(b => b.innerText.includes('Etiquetas'));
+
+    if (botaoEtiquetas && botaoEtiquetas.parentNode) {
+      botaoEtiquetas.parentNode.appendChild(btnLimpar);
+    } else {
+      document.body.appendChild(btnLimpar);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      criarBotaoLimpar();
+      restaurarRascunhoAutomatico();
+      document.addEventListener('input', salvarRascunhoAutomatico);
+      document.addEventListener('change', salvarRascunhoAutomatico);
+      // Também salva se adicionar ou remover uma linha
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('button')) {
+          setTimeout(salvarRascunhoAutomatico, 100);
+        }
+      });
+    }, 350);
+  });
+  </script>
 
   <script>
   // 🔗 COLE AQUI O LINK DIRETO DO SEU ARQUIVO licenca.json NO GITHUB
