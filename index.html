@@ -758,66 +758,92 @@
 
   <!-- Cole o bloco abaixo antes do </body> -->
   <script>
-  async function verificarLicenca() {
+    <style>
+    @keyframes piscarAlerta {
+      0%, 100% { background-color: #ffcc00; color: #000000; }
+      50% { background-color: #d9534f; color: #ffffff; }
+    }
+    .faixa-piscando {
+      animation: piscarAlerta 1.2s infinite;
+    }
+  </style>
+
+  <script>
+  let dataExpiracaoGlobal = null;
+  let licencaAtivaGlobal = true;
+  let mensagemBloqueioGlobal = "";
+
+  // 1. Busca a configuração no GitHub (a cada 30 segundos)
+  async function buscarConfiguracaoLicenca() {
     try {
       const resposta = await fetch('./licenca.json?t=' + new Date().getTime());
       const config = await resposta.json();
 
-      const agora = new Date();
+      licencaAtivaGlobal = config.ativo;
+      mensagemBloqueioGlobal = config.mensagem;
       const dataFormatada = config.data_expiracao.replace(' ', 'T');
-      const expiracao = new Date(dataFormatada);
-      
-      const diffTempo = expiracao - agora;
+      dataExpiracaoGlobal = new Date(dataFormatada);
 
-      // 1. Se o prazo/hora acabou ou "ativo" for false -> BLOQUEIA A TELA
-      if (!config.ativo || diffTempo <= 0) {
-        document.body.innerHTML = `
-          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; font-family:sans-serif; background:#f4f4f4; text-align:center; padding:20px;">
-            <div style="background:white; padding:40px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:450px;">
-              <h2 style="color:#d9534f; margin-top:0;">Sistema Expirado</h2>
-              <p style="color:#333; line-height:1.5;">${config.mensagem}</p>
-              <p style="font-weight:bold; font-size:18px; color:#222;">Valor: R$ 19,99 / mês</p>
-              <p style="color:#666; font-size:14px;">Entre em contato pelo WhatsApp: (11) 94353-0297</p>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      // Cálculo exato de dias, horas e minutos
-      const diasRestantes = Math.floor(diffTempo / (1000 * 60 * 60 * 24));
-      const horasRestantes = Math.floor((diffTempo / (1000 * 60 * 60)) % 24);
-      const minutosRestantes = Math.floor((diffTempo / (1000 * 60)) % 60);
-
-      // 2. Se faltam menos de 7 dias -> MOSTRA OU ATUALIZA O AVISO NO TOPO
-      if (diasRestantes < 7) {
-        let aviso = document.getElementById('aviso-licenca');
-        if (!aviso) {
-          aviso = document.createElement('div');
-          aviso.id = 'aviso-licenca';
-          aviso.style.cssText = "background:#ffcc00; color:#000; text-align:center; padding:10px; font-family:sans-serif; font-weight:bold; font-size:14px; position:sticky; top:0; z-index:9999;";
-          document.body.prepend(aviso);
-        }
-        
-        let textoTempo = "";
-        if (diasRestantes > 0) {
-          textoTempo = `${diasRestantes} dia(s), ${horasRestantes} hora(s) e ${minutosRestantes} minuto(s)`;
-        } else if (horasRestantes > 0) {
-          textoTempo = `${horasRestantes} hora(s) e ${minutosRestantes} minuto(s)`;
-        } else {
-          textoTempo = `${minutosRestantes > 0 ? minutosRestantes : 1} minuto(s)`;
-        }
-
-        aviso.innerText = `⚠️ Aviso: Este sistema expira em ${textoTempo}. Valor para renovação mensal: R$ 19,99.`;
-      }
+      atualizarCronometroTela();
     } catch (e) {
       console.log("Erro ao verificar licença.");
     }
   }
 
-  verificarLicenca();
-  // Atualiza a contagem na tela a cada 15 segundos
-  setInterval(verificarLicenca, 15000);
+  // 2. Atualiza o relógio e o pisca-pisca ao vivo (a cada 1 segundo)
+  function atualizarCronometroTela() {
+    if (!dataExpiracaoGlobal) return;
+
+    const agora = new Date();
+    const diffTempo = dataExpiracaoGlobal - agora;
+
+    // Se o tempo zerou ou "ativo" for false -> BLOQUEIA A TELA
+    if (!licencaAtivaGlobal || diffTempo <= 0) {
+      document.body.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; font-family:sans-serif; background:#f4f4f4; text-align:center; padding:20px;">
+          <div style="background:white; padding:40px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:450px;">
+            <h2 style="color:#d9534f; margin-top:0;">Sistema Expirado</h2>
+            <p style="color:#333; line-height:1.5;">${mensagemBloqueioGlobal}</p>
+            <p style="font-weight:bold; font-size:18px; color:#222;">Valor: R$ 19,99 / mês</p>
+            <p style="color:#666; font-size:14px;">Entre em contato pelo WhatsApp: (11) 94353-0297</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const dias = Math.floor(diffTempo / (1000 * 60 * 60 * 24));
+    const horas = Math.floor((diffTempo / (1000 * 60 * 60)) % 24);
+    const minutos = Math.floor((diffTempo / (1000 * 60)) % 60);
+    const segundos = Math.floor((diffTempo / 1000) % 60);
+
+    // Mostra a faixa se faltar menos de 7 dias
+    if (dias < 7) {
+      let aviso = document.getElementById('aviso-licenca');
+      if (!aviso) {
+        aviso = document.createElement('div');
+        aviso.id = 'aviso-licenca';
+        aviso.className = 'faixa-piscando';
+        aviso.style.cssText = "text-align:center; padding:10px; font-family:sans-serif; font-weight:bold; font-size:14px; position:sticky; top:0; z-index:9999; box-shadow: 0 2px 5px rgba(0,0,0,0.2);";
+        document.body.prepend(aviso);
+      }
+
+      // Formata com zero à esquerda (ex: 09m 05s)
+      const h = String(horas).padStart(2, '0');
+      const m = String(minutos).padStart(2, '0');
+      const s = String(segundos).padStart(2, '0');
+
+      const textoTempo = dias > 0 
+        ? `${dias}d ${h}h ${m}m ${s}s` 
+        : `${h}h ${m}m ${s}s`;
+
+      aviso.innerText = `⚠️ ATENÇÃO: Este sistema expira em ${textoTempo}. Renovação mensal: R$ 19,99.`;
+    }
+  }
+
+  buscarConfiguracaoLicenca();
+  setInterval(buscarConfiguracaoLicenca, 30000); // Checa o arquivo no GitHub a cada 30s
+  setInterval(atualizarCronometroTela, 1000);     // Atualiza os segundos e bloqueia na hora exata
   </script>
 </body>
 </html>
